@@ -19,6 +19,7 @@
     input,textarea{width:100%;padding:13px;border:1px solid #d0d5dd;border-radius:8px;outline:none;background:#fff}input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1769aa20}
     .password-box{position:relative}.password-box input{padding-right:48px}.toggle-password{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer}
     .submit-btn{width:100%;padding:14px;background:var(--blue);color:#fff;border-radius:8px;margin-top:6px}.submit-btn:hover{background:#104d80}
+    .auth-separator{display:flex;align-items:center;gap:12px;margin:18px 0;color:#667085;font-size:13px}.auth-separator::before,.auth-separator::after{content:'';height:1px;flex:1;background:#e4e7ec}.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;background:#fff;color:#344054;border:1px solid #d0d5dd;border-radius:8px;font-weight:700}.google-btn:hover{background:#f8fafc;border-color:#98a2b3}.google-btn:disabled{opacity:.65;cursor:wait}.google-mark{font-weight:800;font-size:19px;color:#4285f4}
     .links{text-align:center;margin-top:18px;font-size:14px;line-height:2}.links a{color:var(--blue);font-weight:700;text-decoration:none;cursor:pointer}
     .message{text-align:center;margin-top:14px;font-size:14px;font-weight:700;line-height:1.5}.success{color:#16803c}.error{color:#c62828}
     .dashboard-page{display:none;position:fixed;inset:0;z-index:1000;background:var(--page);overflow-y:auto}.dashboard-page.active{display:block}
@@ -33,7 +34,7 @@
     @media(max-width:700px){body{padding:10px}.auth-container{padding:27px 19px;margin:18px auto}.navbar{justify-content:flex-start}.nav-link{padding:10px 12px;font-size:13px}.content-area,.admin-content{margin:18px auto;padding:10px}.page-section{padding:22px 14px}.section-title{font-size:22px}.album{grid-template-columns:1fr;gap:28px}.actions button{font-size:14px;min-height:46px;padding:9px 10px}.admin-stats{grid-template-columns:1fr}.admin-header{padding:14px 12px}.admin-brand{font-size:17px}.logout-btn{padding:9px 11px;font-size:12px}.admin-panel{padding:15px}.photo-admin-list{grid-template-columns:1fr}.photo-admin-item img{height:210px}.marquee-track span{font-size:15px;padding:15px 22px}}
     @media(prefers-reduced-motion:reduce){.marquee-track{animation:none}.marquee-track span:nth-child(2){display:none}}
   </style>
-</head>
+  </head>
 <body>
   <p id="supabase-status" class="status" role="status" aria-live="polite">Vérification de la configuration…</p>
 
@@ -47,6 +48,8 @@
       <div class="input-group"><label for="loginEmail">Email</label><input type="email" id="loginEmail" autocomplete="email" placeholder="Votre adresse email" required></div>
       <div class="input-group"><label for="loginPassword">Mot de passe</label><div class="password-box"><input type="password" id="loginPassword" autocomplete="current-password" placeholder="Votre mot de passe" required><span class="toggle-password" data-target="loginPassword">👁️</span></div></div>
       <button class="submit-btn" type="submit">Se connecter</button>
+      <div class="auth-separator">ou</div>
+      <button class="google-btn" type="button"><span class="google-mark" aria-hidden="true">G</span>Continuer avec Google</button>
       <div class="links"><a href="#" data-show-form="forgotForm">Mot de passe oublié ?</a><br>Pas encore de compte ? <a href="#" data-show-form="registerForm">S'inscrire</a></div>
     </form>
 
@@ -57,6 +60,8 @@
       <div class="input-group"><label for="registerPassword">Mot de passe</label><div class="password-box"><input type="password" id="registerPassword" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum" required><span class="toggle-password" data-target="registerPassword">👁️</span></div></div>
       <div class="input-group"><label for="confirmPassword">Confirmer le mot de passe</label><div class="password-box"><input type="password" id="confirmPassword" autocomplete="new-password" placeholder="Confirmer le mot de passe" required><span class="toggle-password" data-target="confirmPassword">👁️</span></div></div>
       <button class="submit-btn" type="submit">Créer mon compte</button>
+      <div class="auth-separator">ou</div>
+      <button class="google-btn" type="button"><span class="google-mark" aria-hidden="true">G</span>Continuer avec Google</button>
       <div class="links">Déjà inscrit ? <a href="#" data-show-form="loginForm">Se connecter</a></div>
     </form>
 
@@ -146,7 +151,7 @@
       <section class="admin-panel"><h2>Administration du site</h2><p>Vous êtes connecté en tant qu'administrateur.</p><button class="visit-btn" type="button" id="visitWebsiteButton">Visiter le site</button></section>
     </main>
   </div>
-
+  
   
 <!-- 1. Bibliothèque Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -468,7 +473,63 @@ document.querySelectorAll('.toggle-password')
   });
 
 /* =====================================================
-   7. INSCRIPTION
+   7. CONNEXION ET INSCRIPTION AVEC GOOGLE
+===================================================== */
+
+async function signInWithGoogle(event) {
+
+  if (!ensureSupabase()) return;
+
+  const googleButtons =
+    document.querySelectorAll('.google-btn');
+
+  googleButtons.forEach(button => {
+    button.disabled = true;
+  });
+
+  showMessage('Redirection vers Google…', 'success');
+
+  try {
+
+    // L’URL de retour correspond à la page GitHub Pages actuelle.
+    const redirectTo =
+      window.location.origin + window.location.pathname;
+
+    const { error } =
+      await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          queryParams: {
+            prompt: 'select_account'
+          }
+        }
+      });
+
+    if (error) throw error;
+
+  } catch (error) {
+
+    console.error('Erreur de connexion Google :', error);
+
+    showMessage(
+      error.message || 'Impossible de démarrer la connexion avec Google.',
+      'error'
+    );
+
+    googleButtons.forEach(button => {
+      button.disabled = false;
+    });
+  }
+}
+
+document.querySelectorAll('.google-btn')
+  .forEach(button => {
+    button.addEventListener('click', signInWithGoogle);
+  });
+
+/* =====================================================
+   8. INSCRIPTION
 ===================================================== */
 
 $('registerForm').addEventListener(
@@ -562,9 +623,8 @@ $('registerForm').addEventListener(
     }
   }
 );
-
-/* =====================================================
-   8. CONNEXION
+  /* =====================================================
+   9. CONNEXION
 ===================================================== */
 
 $('loginForm').addEventListener(
@@ -617,7 +677,7 @@ $('loginForm').addEventListener(
 );
 
 /* =====================================================
-   9. MOT DE PASSE OUBLIÉ
+   10. MOT DE PASSE OUBLIÉ
 ===================================================== */
 
 $('forgotForm').addEventListener(
@@ -666,7 +726,7 @@ $('forgotForm').addEventListener(
 );
 
 /* =====================================================
-   10. MODIFICATION DU MOT DE PASSE
+   11. MODIFICATION DU MOT DE PASSE
 ===================================================== */
 
 $('resetPasswordForm').addEventListener(
@@ -728,7 +788,7 @@ $('resetPasswordForm').addEventListener(
 );
 
 /* =====================================================
-   11. OUVERTURE DE SESSION UTILISATEUR
+   12. OUVERTURE DE SESSION UTILISATEUR
 ===================================================== */
 
 async function openUserSession(session) {
@@ -829,7 +889,7 @@ async function openUserSession(session) {
 }
 
 /* =====================================================
-   12. DÉCONNEXION
+   13. DÉCONNEXION
 ===================================================== */
 
 async function signOut() {
@@ -864,7 +924,7 @@ $('userLogoutButton').addEventListener('click', signOut);
 $('adminLogoutButton').addEventListener('click', signOut);
 
 /* =====================================================
-   13. CHARGEMENT DES PHOTOS
+   14. CHARGEMENT DES PHOTOS
 ===================================================== */
 
 async function loadPhotos() {
@@ -906,7 +966,7 @@ async function loadPhotos() {
 }
 
 /* =====================================================
-   14. CRÉATION DES CARTES PHOTOS
+   15. CRÉATION DES CARTES PHOTOS
 ===================================================== */
 
 function createPhotoCard(photo) {
@@ -1004,7 +1064,7 @@ function createPhotoCard(photo) {
 }
 
 /* =====================================================
-   15. AFFICHAGE DE L'ALBUM
+   16. AFFICHAGE DE L'ALBUM
 ===================================================== */
 
 function renderAlbum() {
@@ -1030,7 +1090,7 @@ function renderAlbum() {
 }
 
 /* =====================================================
-   16. ZOOM ET RÉDUCTION DES PHOTOS
+   17. ZOOM ET RÉDUCTION DES PHOTOS
 ===================================================== */
 
 function enlargePhoto(url) {
@@ -1076,7 +1136,7 @@ document.addEventListener('keydown', event => {
 });
 
 /* =====================================================
-   17. ADMINISTRATION DES PHOTOS
+   18. ADMINISTRATION DES PHOTOS
 ===================================================== */
 
 function photoStatus(text, ok = false) {
@@ -1156,7 +1216,7 @@ $('photoAdminCancelButton').addEventListener(
 );
 
 /* =====================================================
-   18. PUBLICATION ET MODIFICATION DES PHOTOS
+   19. PUBLICATION ET MODIFICATION DES PHOTOS
 ===================================================== */
 
 $('photoAdminForm').addEventListener(
@@ -1250,7 +1310,7 @@ $('photoAdminForm').addEventListener(
 );
 
 /* =====================================================
-   19. LISTE DES PHOTOS ADMINISTRATEUR
+   20. LISTE DES PHOTOS ADMINISTRATEUR
 ===================================================== */
 
 async function renderAdminPhotos() {
@@ -1374,10 +1434,9 @@ async function renderAdminPhotos() {
 
     list.appendChild(card);
   });
-}
-
-/* =====================================================
-   20. TABLEAU DE BORD ADMINISTRATEUR
+  }
+  /* =====================================================
+   21. TABLEAU DE BORD ADMINISTRATEUR
 ===================================================== */
 
 async function renderAdminDashboard() {
@@ -1484,7 +1543,7 @@ async function renderAdminDashboard() {
 }
 
 /* =====================================================
-   21. CONSTRUCTION DES CELLULES
+   22. CONSTRUCTION DES CELLULES
 ===================================================== */
 
 function addCell(row, value) {
@@ -1500,7 +1559,7 @@ function addCell(row, value) {
 }
 
 /* =====================================================
-   22. AFFICHAGE DES UTILISATEURS
+   23. AFFICHAGE DES UTILISATEURS
 ===================================================== */
 
 function renderUsersTable(users) {
@@ -1654,7 +1713,7 @@ function renderUsersTable(users) {
 }
 
 /* =====================================================
-   23. COMPTES SUPPRIMÉS
+   24. COMPTES SUPPRIMÉS
 ===================================================== */
 
 function renderDeletedUsersTable(users) {
@@ -1678,7 +1737,7 @@ function renderDeletedUsersTable(users) {
 }
 
 /* =====================================================
-   24. NAVIGATION DU SITE
+   25. NAVIGATION DU SITE
 ===================================================== */
 
 function showPage(pageName) {
@@ -1730,7 +1789,7 @@ $('visitWebsiteButton').addEventListener(
 );
 
 /* =====================================================
-   25. DÉTECTION DU LIEN DE RÉCUPÉRATION
+   26. DÉTECTION DU LIEN DE RÉCUPÉRATION
 ===================================================== */
 
 
@@ -1751,7 +1810,7 @@ function detectRecoveryLink() {
   
 
 /* =====================================================
-   26. DÉMARRAGE DE L'APPLICATION
+   27. DÉMARRAGE DE L'APPLICATION
 ===================================================== */
 
 async function startApp() {
