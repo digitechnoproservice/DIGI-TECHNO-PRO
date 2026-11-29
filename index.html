@@ -1733,22 +1733,22 @@ $('visitWebsiteButton').addEventListener(
    25. DÉTECTION DU LIEN DE RÉCUPÉRATION
 ===================================================== */
 
+
 function detectRecoveryLink() {
+  const params = new URLSearchParams(
+    window.location.search
+  );
 
-  const params =
-    new URLSearchParams(window.location.search);
-
-  const hash =
-    new URLSearchParams(
-      window.location.hash.replace(/^#/, '')
-    );
+  const hash = new URLSearchParams(
+    window.location.hash.replace(/^#/, '')
+  );
 
   return (
     params.get('type') === 'recovery' ||
-    hash.get('type') === 'recovery' ||
-    hash.has('access_token')
+    hash.get('type') === 'recovery'
   );
 }
+  
 
 /* =====================================================
    26. DÉMARRAGE DE L'APPLICATION
