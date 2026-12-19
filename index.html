@@ -43,12 +43,6 @@
   </head>
 <body>
 
-  <div
-  class="cf-turnstile"
-  data-sitekey="0x4AAAAAAG3mTa5W1TQbhQMK"
-  data-theme="light"
-  data-callback="onTurnstileRegister">
-  </div>
 
   
   <p id="supabase-status" class="status" role="status" aria-live="polite">Vérification de la configuration…</p>
@@ -199,20 +193,74 @@
 'use strict';
 
 
-  window.onTurnstileRegister = function(token) {
-  turnstileTokens.register = token;
-  console.log('CAPTCHA INSCRIPTION reçu :', !!token);
-};
+  $('loginForm').addEventListener(
+  'submit',
+  async event => {
 
-window.onTurnstileLogin = function(token) {
-  turnstileTokens.login = token;
-  console.log('CAPTCHA CONNEXION reçu :', !!token);
-};
+    event.preventDefault();
 
-window.onTurnstileForgot = function(token) {
-  turnstileTokens.forgot = token;
-  console.log('CAPTCHA MOT DE PASSE reçu :', !!token);
-};
+    if (!ensureSupabase()) return;
+
+    const email =
+      $('loginEmail').value.trim().toLowerCase();
+
+    const password =
+      $('loginPassword').value;
+
+    // Récupérer le jeton Cloudflare
+    const captchaToken = turnstileTokens.login;
+
+    if (!captchaToken) {
+      showMessage(
+        'Veuillez effectuer la vérification Cloudflare.',
+        'error'
+      );
+      return;
+    }
+
+    const button = event.submitter;
+
+    if (button) button.disabled = true;
+
+    try {
+
+      const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+          email,
+          password,
+          options: {
+            captchaToken: captchaToken
+          }
+        });
+
+      if (error) throw error;
+
+      $('loginForm').reset();
+
+      await openUserSession(data.session);
+
+    } catch (error) {
+
+      console.error('Erreur de connexion :', error);
+
+      showMessage(
+        error.message || 'Connexion impossible.',
+        'error'
+      );
+
+    } finally {
+
+      // Le jeton ne doit pas être réutilisé.
+      turnstileTokens.login = '';
+
+      if (typeof turnstile !== 'undefined') {
+        turnstile.reset();
+      }
+
+      if (button) button.disabled = false;
+    }
+  }
+);
   
   
 
