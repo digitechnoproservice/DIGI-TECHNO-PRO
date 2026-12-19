@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1769aa">
   <title>DIGI TECHNO PRO SERVICE</title>
+
+  <script
+  src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+  async
+  defer>
+  </script>
+  
   <style>
     :root{--blue:#1769aa;--blue-dark:#101b40;--green:#159b59;--red:#dc3545;--ink:#172b4d;--muted:#667085;--panel:#fff;--page:#f4f7fb}
     *{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
@@ -47,6 +54,14 @@
       <h2>Connexion</h2>
       <div class="input-group"><label for="loginEmail">Email</label><input type="email" id="loginEmail" autocomplete="email" placeholder="Votre adresse email" required></div>
       <div class="input-group"><label for="loginPassword">Mot de passe</label><div class="password-box"><input type="password" id="loginPassword" autocomplete="current-password" placeholder="Votre mot de passe" required><span class="toggle-password" data-target="loginPassword">👁️</span></div></div>
+      <div
+  class="cf-turnstile"
+  data-sitekey="COLLE_ICI_TA_SITE_KEY"
+  data-theme="light"
+  data-callback="onTurnstileLogin"
+  data-expired-callback="onTurnstileExpired">
+      </div>
+      
       <button class="submit-btn" type="submit">Se connecter</button>
       <div class="auth-separator">ou</div>
       <button class="google-btn" type="button"><span class="google-mark" aria-hidden="true">G</span>Continuer avec Google</button>
@@ -59,6 +74,14 @@
       <div class="input-group"><label for="registerEmail">Adresse email</label><input type="email" id="registerEmail" autocomplete="email" placeholder="Votre email" required></div>
       <div class="input-group"><label for="registerPassword">Mot de passe</label><div class="password-box"><input type="password" id="registerPassword" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum" required><span class="toggle-password" data-target="registerPassword">👁️</span></div></div>
       <div class="input-group"><label for="confirmPassword">Confirmer le mot de passe</label><div class="password-box"><input type="password" id="confirmPassword" autocomplete="new-password" placeholder="Confirmer le mot de passe" required><span class="toggle-password" data-target="confirmPassword">👁️</span></div></div>
+      <div
+  class="cf-turnstile"
+  data-sitekey="COLLE_ICI_TA_SITE_KEY"
+  data-theme="light"
+  data-callback="onTurnstileRegister"
+  data-expired-callback="onTurnstileExpired">
+      </div>
+      
       <button class="submit-btn" type="submit">Créer mon compte</button>
       <div class="auth-separator">ou</div>
       <button class="google-btn" type="button"><span class="google-mark" aria-hidden="true">G</span>Continuer avec Google</button>
@@ -69,6 +92,14 @@
       <h2>Mot de passe oublié</h2>
       <p class="section-text" style="margin-bottom:16px">Un lien sécurisé sera envoyé à votre adresse email.</p>
       <div class="input-group"><label for="forgotEmail">Adresse email</label><input type="email" id="forgotEmail" autocomplete="email" placeholder="Votre email enregistré" required></div>
+      <div
+  class="cf-turnstile"
+  data-sitekey="COLLE_ICI_TA_SITE_KEY"
+  data-theme="light"
+  data-callback="onTurnstileForgot"
+  data-expired-callback="onTurnstileExpired">
+      </div>
+      
       <button class="submit-btn" type="submit">Envoyer le lien de réinitialisation</button>
       <div class="links"><a href="#" data-show-form="loginForm">Retour à la connexion</a></div>
     </form>
@@ -158,6 +189,75 @@
 
 <script>
 'use strict';
+
+
+  
+/* ==========================================
+   CLOUDFLARE TURNSTILE
+========================================== */
+
+let turnstileTokens = {
+  register: '',
+  login: '',
+  forgot: ''
+};
+
+// Jeton reçu après vérification
+window.onTurnstileRegister = function(token) {
+  turnstileTokens.register = token;
+};
+
+window.onTurnstileLogin = function(token) {
+  turnstileTokens.login = token;
+};
+
+window.onTurnstileForgot = function(token) {
+  turnstileTokens.forgot = token;
+};
+
+// Réinitialiser les jetons expirés
+window.onTurnstileExpired = function() {
+  turnstileTokens.register = '';
+  turnstileTokens.login = '';
+  turnstileTokens.forgot = '';
+};
+
+// Vérifier la présence du jeton
+function getTurnstileToken(formName) {
+  const token = turnstileTokens[formName];
+
+  if (!token) {
+    showMessage(
+      'Veuillez terminer la vérification Cloudflare.',
+      'error'
+    );
+    return null;
+  }
+
+  return token;
+}
+
+// Réinitialiser les widgets après utilisation
+function resetTurnstile(formName) {
+  turnstileTokens[formName] = '';
+
+  if (typeof turnstile !== 'undefined') {
+    const formIds = {
+      register: 'registerForm',
+      login: 'loginForm',
+      forgot: 'forgotForm'
+    };
+
+    const form = document.getElementById(formIds[formName]);
+    const widget = form?.querySelector('.cf-turnstile');
+
+    if (widget) {
+      turnstile.reset(widget);
+    }
+  }
+}
+
+  
 
 /* =====================================================
    1. CONFIGURATION SUPABASE
@@ -566,6 +666,9 @@ $('registerForm').addEventListener(
     const button = event.submitter;
 
     if (button) button.disabled = true;
+    const captchaToken = getTurnstileToken('register');
+if (!captchaToken) return;
+    
 
     try {
 
@@ -576,6 +679,7 @@ $('registerForm').addEventListener(
           password,
 
           options: {
+            captcha Token,
             data: {
               full_name: name
             },
@@ -644,14 +748,19 @@ $('loginForm').addEventListener(
     const button = event.submitter;
 
     if (button) button.disabled = true;
+    const captchaToken = getTurnstileToken('login');
+if (!captchaToken) return;
 
     try {
 
       const { data, error } =
-        await supabaseClient.auth.signInWithPassword({
-          email,
-          password
-        });
+  await supabaseClient.auth.signInWithPassword({
+    email,
+    password,
+    options: {
+      captchaToken
+    }
+  });
 
       if (error) throw error;
 
@@ -690,6 +799,8 @@ $('forgotForm').addEventListener(
 
     const email =
       $('forgotEmail').value.trim().toLowerCase();
+    const captchaToken = getTurnstileToken('forgot');
+if (!captchaToken) return;
 
     try {
 
@@ -698,10 +809,13 @@ $('forgotForm').addEventListener(
         window.location.pathname;
 
       const { error } =
-        await supabaseClient.auth.resetPasswordForEmail(
-          email,
-          { redirectTo }
-        );
+  await supabaseClient.auth.resetPasswordForEmail(
+    email,
+    {
+      redirectTo,
+      captchaToken
+    }
+  );
 
       if (error) throw error;
 
