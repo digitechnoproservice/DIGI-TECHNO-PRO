@@ -8,7 +8,6 @@
 
   <script
   src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-  async
   defer>
   </script>
   
@@ -43,6 +42,15 @@
   </style>
   </head>
 <body>
+
+  <div
+  class="cf-turnstile"
+  data-sitekey="0x4AAAAAAG3mTa5W1TQbhQMK"
+  data-theme="light"
+  data-callback="onTurnstileRegister">
+  </div>
+
+  
   <p id="supabase-status" class="status" role="status" aria-live="polite">Vérification de la configuration…</p>
 
   <!-- AUTHENTIFICATION -->
@@ -55,13 +63,13 @@
       <div class="input-group"><label for="loginEmail">Email</label><input type="email" id="loginEmail" autocomplete="email" placeholder="Votre adresse email" required></div>
       <div class="input-group"><label for="loginPassword">Mot de passe</label><div class="password-box"><input type="password" id="loginPassword" autocomplete="current-password" placeholder="Votre mot de passe" required><span class="toggle-password" data-target="loginPassword">👁️</span></div></div>
       <div
-  class="cf-turnstile"
-  data-sitekey="COLLE_ICI_TA_SITE_KEY"
-  data-theme="light"
-  data-callback="onTurnstileLogin"
-  data-expired-callback="onTurnstileExpired">
+  
+      <div class="cf-turnstile"
+     data-sitekey="0x4AAAAAAG3mTa5W1TQbhQMK"
+     data-theme="light"
+     data-callback="onTurnstileLogin"
+     data-expired-callback="onTurnstileExpired">
       </div>
-      
       <button class="submit-btn" type="submit">Se connecter</button>
       <div class="auth-separator">ou</div>
       <button class="google-btn" type="button"><span class="google-mark" aria-hidden="true">G</span>Continuer avec Google</button>
@@ -75,13 +83,13 @@
       <div class="input-group"><label for="registerPassword">Mot de passe</label><div class="password-box"><input type="password" id="registerPassword" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum" required><span class="toggle-password" data-target="registerPassword">👁️</span></div></div>
       <div class="input-group"><label for="confirmPassword">Confirmer le mot de passe</label><div class="password-box"><input type="password" id="confirmPassword" autocomplete="new-password" placeholder="Confirmer le mot de passe" required><span class="toggle-password" data-target="confirmPassword">👁️</span></div></div>
       <div
-  class="cf-turnstile"
-  data-sitekey="COLLE_ICI_TA_SITE_KEY"
-  data-theme="light"
-  data-callback="onTurnstileRegister"
-  data-expired-callback="onTurnstileExpired">
+  
+      <div class="cf-turnstile"
+     data-sitekey="0x4AAAAAAG3mTa5W1TQbhQMK"
+     data-theme="light"
+     data-callback="onTurnstileRegister"
+     data-expired-callback="onTurnstileExpired">
       </div>
-      
       <button class="submit-btn" type="submit">Créer mon compte</button>
       <div class="auth-separator">ou</div>
       <button class="google-btn" type="button"><span class="google-mark" aria-hidden="true">G</span>Continuer avec Google</button>
@@ -93,13 +101,13 @@
       <p class="section-text" style="margin-bottom:16px">Un lien sécurisé sera envoyé à votre adresse email.</p>
       <div class="input-group"><label for="forgotEmail">Adresse email</label><input type="email" id="forgotEmail" autocomplete="email" placeholder="Votre email enregistré" required></div>
       <div
-  class="cf-turnstile"
-  data-sitekey="COLLE_ICI_TA_SITE_KEY"
-  data-theme="light"
-  data-callback="onTurnstileForgot"
-  data-expired-callback="onTurnstileExpired">
+  
+      <div class="cf-turnstile"
+     data-sitekey="0x4AAAAAAG3mTa5W1TQbhQMK"
+     data-theme="light"
+     data-callback="onTurnstileForgot"
+     data-expired-callback="onTurnstileExpired">
       </div>
-      
       <button class="submit-btn" type="submit">Envoyer le lien de réinitialisation</button>
       <div class="links"><a href="#" data-show-form="loginForm">Retour à la connexion</a></div>
     </form>
@@ -191,72 +199,21 @@
 'use strict';
 
 
-  
-/* ==========================================
-   CLOUDFLARE TURNSTILE
-========================================== */
-
-let turnstileTokens = {
-  register: '',
-  login: '',
-  forgot: ''
-};
-
-// Jeton reçu après vérification
-window.onTurnstileRegister = function(token) {
+  window.onTurnstileRegister = function(token) {
   turnstileTokens.register = token;
+  console.log('CAPTCHA INSCRIPTION reçu :', !!token);
 };
 
 window.onTurnstileLogin = function(token) {
   turnstileTokens.login = token;
+  console.log('CAPTCHA CONNEXION reçu :', !!token);
 };
 
 window.onTurnstileForgot = function(token) {
   turnstileTokens.forgot = token;
+  console.log('CAPTCHA MOT DE PASSE reçu :', !!token);
 };
-
-// Réinitialiser les jetons expirés
-window.onTurnstileExpired = function() {
-  turnstileTokens.register = '';
-  turnstileTokens.login = '';
-  turnstileTokens.forgot = '';
-};
-
-// Vérifier la présence du jeton
-function getTurnstileToken(formName) {
-  const token = turnstileTokens[formName];
-
-  if (!token) {
-    showMessage(
-      'Veuillez terminer la vérification Cloudflare.',
-      'error'
-    );
-    return null;
-  }
-
-  return token;
-}
-
-// Réinitialiser les widgets après utilisation
-function resetTurnstile(formName) {
-  turnstileTokens[formName] = '';
-
-  if (typeof turnstile !== 'undefined') {
-    const formIds = {
-      register: 'registerForm',
-      login: 'loginForm',
-      forgot: 'forgotForm'
-    };
-
-    const form = document.getElementById(formIds[formName]);
-    const widget = form?.querySelector('.cf-turnstile');
-
-    if (widget) {
-      turnstile.reset(widget);
-    }
-  }
-}
-
+  
   
 
 /* =====================================================
@@ -727,6 +684,9 @@ if (!captchaToken) return;
     }
   }
 );
+
+
+  
   /* =====================================================
    9. CONNEXION
 ===================================================== */
@@ -784,6 +744,7 @@ if (!captchaToken) return;
     }
   }
 );
+
 
 /* =====================================================
    10. MOT DE PASSE OUBLIÉ
